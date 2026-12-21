@@ -3,27 +3,27 @@
 
 %if 0%{?rhel} > 7 && ! 0%{?fedora}
 %define gobuild(o:) \
-go build -buildmode pie -compiler gc -tags="rpm_crashtraceback libtrust_openssl ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v %{?**};
+go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v %{?**};
 %else
 %define gobuild(o:) GO111MODULE=off go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '-Wl,-z,relro -Wl,-z,now -specs=/usr/lib/rpm/redhat/redhat-hardened-ld '" -a -v %{?**};
 %endif
 
 %global import_path github.com/containers/%{name}
 %global branch release-1.14
-%global commit0 3a559b2d652abdae5cd63f5093d0d110de524499
+%global commit0 9ae4ba5eb1aaa3463643e16a628a6c10c109db2b
 %global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
 Epoch: 2
 Name: skopeo
 Version: 1.14.6
-Release: 5%{?dist}
+Release: 7%{?dist}
 Summary: Inspect container images and repositories on registries
 License: ASL 2.0
 URL: https://%{import_path}
 # https://fedoraproject.org/wiki/PackagingDrafts/Go#Go_Language_Architectures
 ExclusiveArch: %{go_arches}
 %if 0%{?branch:1}
-Source0: https://%{import_path}/tarball/%{commit0}/%{branch}-%{shortcommit0}.tar.gz
+Source0: https://gitlab.cee.redhat.com/sustaining-engineering/container-tools/src-git/%{name}/-/archive/%{commit0}/%{branch}-%{shortcommit0}.tar.gz
 %else
 Source0: https://%{import_path}/archive/%{commit0}/%{name}-%{version}-%{shortcommit0}.tar.gz
 %endif
@@ -59,7 +59,7 @@ This package contains system tests for %{name}
 
 %prep
 %if 0%{?branch:1}
-%autosetup -Sgit -n containers-%{name}-%{shortcommit0}
+%autosetup -Sgit -n %{name}-%{commit0}
 %else
 %autosetup -Sgit -n %{name}-%{commit0}
 %endif
@@ -122,6 +122,14 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/%{name}/test
 
 %changelog
+* Wed Dec 16 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.14.6-7
+- Rebase to release-1.14 commit 9ae4ba5e to pick up golang.org/x/net v0.60.0
+- Resolves: RHEL-279202
+
+* Wed Dec 16 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.14.6-6
+- Drop libtrust_openssl build tag for golang-1.27 compatibility
+- Resolves: RHEL-333030
+
 * Thu Oct 22 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.14.6-5
 - Rebuild for CVE-2026-78667 and CVE-2026-111943
 - Resolves: RHEL-278899 RHEL-287580
